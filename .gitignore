@@ -1,0 +1,7 @@
+build/
+*.rbxl
+*.rbxlx
+*.rbxlx.lock
+.DS_Store
+.rojo/
+*.log
