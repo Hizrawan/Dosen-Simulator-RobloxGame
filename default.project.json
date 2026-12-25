@@ -1,44 +1,43 @@
 {
   "name": "DosenSimulator",
+  "servePort": 34899,
+  "servePlaceIds": [100199362691612],
   "tree": {
     "$className": "DataModel",
     "Workspace": {
       "$className": "Workspace",
       "$properties": {
-        "FilteringEnabled": true
+        "StreamingEnabled": true,
+        "StreamingMinRadius": 256,
+        "StreamingTargetRadius": 512
       }
     },
     "ReplicatedStorage": {
       "$className": "ReplicatedStorage",
-      "Shared": {
-        "$path": "src/shared"
-      }
+      "Shared": { "$path": "game/shared" }
     },
     "ServerScriptService": {
       "$className": "ServerScriptService",
-      "$path": "src/server"
+      "Server": { "$path": "game/server" }
     },
     "StarterPlayer": {
       "$className": "StarterPlayer",
-      "$properties": {
-        "CharacterWalkSpeed": 16,
-        "CharacterJumpHeight": 7.2
-      },
+      "$properties": { "CharacterWalkSpeed": 18, "CharacterJumpHeight": 7.2 },
       "StarterPlayerScripts": {
         "$className": "StarterPlayerScripts",
-        "$path": "src/client"
+        "Client": { "$path": "game/client" }
       }
     },
     "Lighting": {
       "$className": "Lighting",
       "$properties": {
-        "Brightness": 2.2,
-        "ClockTime": 14.5,
+        "Brightness": 2.4,
+        "ClockTime": 10,
         "GlobalShadows": true,
-        "OutdoorAmbient": [145, 150, 160],
-        "Ambient": [90, 95, 110],
+        "OutdoorAmbient": [150, 155, 170],
+        "Ambient": [120, 120, 130],
         "EnvironmentDiffuseScale": 0.6,
-        "EnvironmentSpecularScale": 0.8
+        "EnvironmentSpecularScale": 0.5
       }
     }
   }
