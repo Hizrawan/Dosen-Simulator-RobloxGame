@@ -3,11 +3,12 @@ import bpy, math, os, json
 from mathutils import Vector
 ROOT = globals().get("ROOT") or "/Users/macminim1/Documents/project/dosensim"
 QF = ROOT+"/assets/previews/queue.json"
-def make_queue(size=24):
+def make_queue(size=24, only=None):
     jobs=[]
     for c in bpy.data.collections:
-        if c.name.startswith("DS_") and c.name != "DS_rig":
+        if c.name.startswith("DS_") and c.name != "DS_rig" and (not only or c.name in only):
             roots=sorted([o.name for o in c.objects if o.type=="EMPTY"], key=lambda n:bpy.data.objects[n]["order"])
+            if c.name=="DS_building": size=7
             for i in range(0,len(roots),size): jobs.append(dict(name="%s_%d"%(c.name[3:],i//size+1),objs=roots[i:i+size],done=False))
     json.dump(jobs,open(QF,"w")); return len(jobs)
 def step():
@@ -24,7 +25,7 @@ def step():
     cam.data.type="ORTHO"; cam.data.ortho_scale=max(hi.x-lo.x+4,(hi.y-lo.y+16)*1.5); cam.data.clip_end=2000
     front = -1  # sisi depan benda (+Z Roblox) = -Y Blender
     d=Vector((.35,front,.75)).normalized(); cam.location=mid+d*300; cam.rotation_euler=(-d).to_track_quat("-Z","Y").to_euler()
-    sc.camera=cam; sc.render.engine="BLENDER_WORKBENCH"; sh=sc.display.shading; sh.light="STUDIO"; sh.color_type="MATERIAL"; sh.show_shadows=True; sh.show_cavity=True
+    sc.camera=cam; sc.render.engine="BLENDER_WORKBENCH"; sh=sc.display.shading; sh.light="STUDIO"; sc.view_settings.view_transform="Standard"; sc.view_settings.exposure=1.1; sh.color_type="MATERIAL"; sh.show_shadows=True; sh.show_cavity=True
     sc.render.resolution_x=1200; sc.render.resolution_y=800; sc.render.film_transparent=False
     sc.render.filepath=ROOT+"/assets/previews/%s.png"%job["name"]; bpy.ops.render.render(write_still=True)
     job["done"]=True; json.dump(jobs,open(QF,"w")); return job["name"]

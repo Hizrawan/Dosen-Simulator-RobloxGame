@@ -80,7 +80,8 @@ def build():
         i = count[cat]; count[cat] += 1
         root = bpy.data.objects.new("DS_"+name, None); root.empty_display_size = .5
         ci = list(cols).index(cat)
-        root.location = ((i % 12)*14, (i//12)*16 + ci*200, 0); root["cat"] = cat; root["order"] = i
+        big = cat == "building"
+        root.location = ((i % 4)*70, (i//4)*110 + ci*200, 0) if big else ((i % 6)*12, (i//6)*16 + ci*200, 0); root["cat"] = cat; root["order"] = i
         cols[cat].objects.link(root)
         for k,(kind,(x,y,z,w,h,d),col,opt) in enumerate(prims):
             base = shape(kind)
