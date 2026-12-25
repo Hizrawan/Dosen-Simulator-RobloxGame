@@ -4,7 +4,7 @@ local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local E = require(Shared.Config.Economy)
 local F = require(Shared.Formulas)
-local Career = require(Shared.Config.Career)
+local A = require(Shared.Config.Academic)
 local Net = require(Shared.Net)
 local R = require(script.Parent.Registry)
 local Analytics = require(script.Parent.Analytics)
@@ -13,7 +13,7 @@ M.OnLevel = nil :: ((R.Session, number) -> ())?
 
 function M.bonus(s: R.Session): number
 	local b = 1 + math.min(0.3, F.yearbookSets(s.data.yearbook) * E.YearbookBonus) + math.min(E.FriendMax, s.friends * E.FriendBonus)
-	return b * (if s.passes.uang2 then 2 else 1) * (1 + s.data.branch * E.BranchBonus)
+	return b * (if s.passes.uang2 then 2 else 1) * (1 + s.data.branch * E.BranchBonus) * (1 + (s.data.jab - 1) * A.RankIncome) * (1 + math.min(A.PubIncomeMax, s.data.pubs * A.PubIncome))
 end
 function M.buff(s: R.Session): (number, number, number)
 	local star = 0
@@ -48,26 +48,6 @@ function M.add(s: R.Session, amount: number, source: string)
 		Analytics.economy(s.player, true, amount, s.data.cash, source)
 	end
 end
--- Pemasukan mahasiswa menumpuk di loket sampai diambil, kecuali sudah ada Bendahara.
-function M.earn(s: R.Session, amount: number)
-	if amount ~= amount or amount <= 0 then
-		return
-	end
-	if s.data.staff.bendahara then
-		M.add(s, amount, "tik")
-	else
-		s.data.bank = math.min(1e18, s.data.bank + amount)
-	end
-end
-function M.collect(s: R.Session): number
-	local n = s.data.bank
-	if n < 1 then
-		return 0
-	end
-	s.data.bank = 0
-	M.add(s, n, "loket")
-	return n
-end
 function M.spend(s: R.Session, amount: number, sink: string): boolean
 	if amount ~= amount or amount < 0 or s.data.cash < amount then
 		return false
@@ -88,16 +68,14 @@ function M.xp(s: R.Session, amount: number)
 	end
 	s.dirty = true
 	if ups > 0 then
-		local _, before = Career.rank(d.level - ups)
-		local _, after = Career.rank(d.level)
-		Net.ev("Fx"):FireAllClients("level", s.player.UserId, d.level, after > before)
+		Net.ev("Fx"):FireAllClients("level", s.player.UserId, d.level)
 		if M.OnLevel then
-			M.OnLevel(s, before)
+			M.OnLevel(s, ups)
 		end
 	end
 end
 function M.bailout(s: R.Session): boolean
-	return #s.data.students == 0 and s.data.cash + s.data.bank < E.BailoutCash
+	return #s.data.students == 0 and s.data.cash < E.BailoutCash
 end
 function M.refreshFriends()
 	for p, s in R.Sessions do

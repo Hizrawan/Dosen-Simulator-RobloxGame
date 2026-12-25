@@ -1,5 +1,5 @@
 --!strict
--- Peta kampus tycoon: zona tanah dan semua bagian yang bisa dibangun (satu bagian = satu tombol lantai).
+-- Peta kampus tycoon: zona tanah dan semua bagian yang bisa dibangun (dibeli lewat panel Bangun).
 local C = {}
 export type Spot = { number } -- x, z, rot (0..3), y
 export type Node = {
@@ -59,7 +59,7 @@ stage(0, {
 	{ "m_atap", "utama", "Atap Ruko", "Shophouse Roof", "m_depan", { { 0, 0 } }, { big = true, upper = true, pad = FRONT } },
 	{ "poster", "utama", "Poster", "Poster", "spidol", { { -10, -30 }, { 24, -22, 3 } }, { wall = true } },
 	{ "lampu_neon", "utama", "Lampu Kelas", "Class Lights", "m_atap", { { -12, -17 }, { 12, -17 }, { -12, -3 }, { 12, -3 } }, { ceil = true, pad = { 9, 4 } } },
-	{ "sofa_tunggu", "halaman", "Sofa Tunggu", "Waiting Sofa", "m_depan", { { 21, 13.5 } } },
+	{ "sofa_tunggu", "halaman", "Sofa Tunggu", "Waiting Sofa", "m_depan", { { 23.5, 13.5 } } },
 	{ "rak_buku", "utama", "Rak Buku", "Bookshelves", "poster", { { 22.5, -16, 3 }, { 22.5, -11, 3 } } },
 	{ "jam", "utama", "Jam Dinding", "Wall Clock", "lampu_neon", { { 10, -30 } }, { wall = true } },
 	{ "cat_dinding", "utama", "Cat Dinding", "Wall Paint", "m_atap", { { 0, 0 } }, { fx = true, pad = FRONT } },
@@ -176,7 +176,7 @@ stage(5, {
 	{ "menara_jam", "halaman", "Menara Jam", "Clock Tower", "patung_toga", { { 36, 28 } } },
 	{ "hologram", "halaman", "Hologram Bumi", "Earth Hologram", "menara_jam", { { 33, 14 } } },
 	{ "b_legenda", "utama", "Istana Internasional", "International Palace", "asrama_dasar", { { 0, 0 } }, { big = true, upper = true, pad = FRONT } },
-	{ "obor", "halaman", "Obor Abadi", "Eternal Torches", "hologram", { { -9, 23 }, { 9, 23 } } },
+	{ "obor", "halaman", "Obor Abadi", "Eternal Torches", "hologram", { { -5.6, 19 }, { 5.6, 19 } } },
 	{ "asrama_vending", "asrama", "Vending Machine", "Vending Machines", "asrama_arcade", { { -6, 6 }, { 6, 6 } }, { model = "vending" } },
 	{ "taman_awan", "halaman", "Taman Awan", "Cloud Garden", "obor", { { -37, 13 } } },
 	{ "mahkota", "utama", "Mahkota Menara", "Tower Crown", "b_legenda", { { 0, -13, 0, 68 } }, { upper = true, pad = FRONT } },

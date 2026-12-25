@@ -57,6 +57,12 @@ function M.init(api: { [string]: any })
 			api.Students.mutate(s, s.data.students[1], a)
 		elseif cmd == "xp" then
 			api.Eco.xp(s, a)
+		elseif cmd == "riset" then
+			for _, r in s.data.riset do
+				r.done = 0
+			end
+		elseif cmd == "sesi" then
+			return { antre = api.Kegiatan.queue(s.plot), jawab = if s.quiz then s.quiz.answer else 0, desa = if s.village then s.village.spots else {}, kerja = if s.job and s.job.list then s.job.list[s.job.i] else 0, d = s.data }
 		elseif cmd == "get" then
 			return s.data
 		end

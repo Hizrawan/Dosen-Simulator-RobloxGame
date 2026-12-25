@@ -11,6 +11,7 @@ local R = require(script.Parent.Registry)
 local Eco = require(script.Parent.EconomyService)
 local Students = require(script.Parent.StudentService)
 local Analytics = require(script.Parent.Analytics)
+local Akademik = require(script.Parent.AkademikService)
 local M = {}
 type Live = { id: number, kind: string, targets: { string }, at: number, window: number, correct: number?, need: number, hits: { [any]: boolean }, count: number, done: boolean }
 type Class = { owner: R.Session, guest: R.Session?, startAt: number, endAt: number, subject: any, events: { [number]: Live }, nextId: number, total: number, spawned: number, success: number, combo: number, best: number, points: number, mini: boolean, ended: boolean, golden: { string } }
@@ -190,6 +191,9 @@ local function finish(c: Class)
 		Eco.xp(s, c.points + 20 * star)
 		local rain = math.floor(math.max(15, Eco.income(s) * 5) * star)
 		Eco.add(s, rain, "kelas")
+		if not c.mini then
+			Akademik.taught(s, star)
+		end
 		if star == 3 and not c.mini and Students.OnMission then
 			Students.OnMission(s, "bintang3", 1)
 		end
@@ -209,6 +213,9 @@ end
 function M.start(s: R.Session, mini: boolean?): (boolean, any)
 	if M.Active[s.plot] then
 		return false, "aktif"
+	end
+	if s.job or s.village then
+		return false, "sibuk"
 	end
 	local cd = (cooldown[s.player] or 0) - os.clock()
 	if cd > 0.3 then

@@ -19,6 +19,8 @@ local Class = require(Sv.ClassService)
 local Campus = require(Sv.CampusService)
 local Build = require(Sv.BuildService)
 local Social = require(Sv.SocialService)
+local Akademik = require(Sv.AkademikService)
+local Kegiatan = require(Sv.KegiatanService)
 local Shop = require(Sv.ShopService)
 local World = require(Sv.WorldService)
 local Analytics = require(Sv.Analytics)
@@ -26,22 +28,23 @@ local Analytics = require(Sv.Analytics)
 Players.CharacterAutoLoads = false
 World.build()
 Shop.init()
-require(Sv.DevService).init({ Students = Students, Campus = Campus, Social = Social, Street = Street, Eco = Eco })
+require(Sv.DevService).init({ Students = Students, Campus = Campus, Social = Social, Street = Street, Eco = Eco, Kegiatan = Kegiatan })
 
 local function push(s: R.Session)
 	s.dirty = false
 	local d = s.data
+	Akademik.rollDay(s)
 	Net.ev("Data"):FireClient(s.player, {
 		cash = d.cash, xp = d.xp, level = d.level, acc = d.accreditation, grads = d.graduatedThisStage, total = d.totalGraduated, seats = d.seats, campusLevel = d.campusLevel,
-		maxSeats = F.maxSeats(d.accreditation, s.passes.kursi == true), seatCost = F.seatCost(d.seats), built = d.built, bank = d.bank, branch = d.branch, layout = d.layout, decorOwned = d.decorOwned, stylesOwned = d.stylesOwned, styles = d.styles,
+		maxSeats = F.maxSeats(d.accreditation, s.passes.kursi == true), seatCost = F.seatCost(d.seats), built = d.built, jab = d.jab, kum = d.kum, kumToday = d.kumToday, riset = d.riset, bidang = d.bidang, pubs = d.pubs, intl = d.intl, abdi = d.abdi, served = d.served, jobs = d.jobs, bkd = d.bkd, hot = Akademik.hot(), clock = os.time(), carry = s.carry,
+		branch = d.branch, layout = d.layout, decorOwned = d.decorOwned, stylesOwned = d.stylesOwned, styles = d.styles,
 		students = d.students, staff = d.staff, adminFilter = d.adminFilter, yearbook = d.yearbook, daily = d.daily, today = R.day(), missions = Social.missionsToday(s), subject = d.subject, tutorial = d.tutorial,
 		settings = d.settings, passes = s.passes, plot = s.plot, likes = d.likes, liked = if d.likeDay == R.day() then d.liked else {}, baseIncome = Eco.baseIncome(s), bonus = Eco.bonus(s), friends = s.friends, codes = d.codes, memory = Data.MemoryOnly, country = s.country, vehicle = s.vehicle,
 	})
 end
-Eco.OnLevel = function(s, before)
-	Social.dress(s)
-	s.campusDirty = true
-end
+Eco.OnLevel = Social.dress
+Akademik.OnRank = Social.dress
+Akademik.Reward = Social.reward
 
 local function spawnCharacter(s: R.Session)
 	local p = s.player
@@ -97,6 +100,7 @@ local function onPlayer(player: Player)
 	local s: R.Session = {
 		player = player, data = data, plot = plot, joinedAt = os.clock(), buffUntil = 0, buffStar = 0, friends = 0, passes = {}, dirty = true, campusDirty = true,
 		calls = 0, callWindow = 0, income = 0, vehicle = false, geniusSpawned = false, offline = nil, holds = {}, ready = false, country = "",
+		carry = nil, streak = 0, quiz = nil, village = nil, villageCd = 0, job = nil, jobCd = {}, sidangCd = 0,
 	}
 	-- hasil offline
 	local away = os.time() - data.lastSeen
@@ -132,6 +136,7 @@ local function onLeave(player: Player)
 	Class.clear(player)
 	if s then
 		R.Plots[s.plot] = nil
+		Kegiatan.clear(s.plot)
 		Net.ev("Campus"):FireAllClients({ plot = s.plot })
 		Data.save(player, s.data, true)
 	end
@@ -159,6 +164,7 @@ H.Ready = function(s)
 	end
 	Net.ev("Street"):FireClient(s.player, "all", Street.snapshot())
 	Net.ev("World"):FireClient(s.player, Social.worldState())
+	Kegiatan.snapshot(s.player)
 	push(s)
 	if s.offline then
 		Net.ev("Fx"):FireClient(s.player, "offline", s.offline)
@@ -174,7 +180,14 @@ H.StartClass = function(s)
 end
 H.ResolveEvent = function(s, id, choice) return Class.resolve(s, id, choice) end
 H.BuyUpgrade = function(s, kind, id) return Campus.buy(s, kind, id) end
-H.Collect = function(s) return Campus.collect(s) end
+H.Fetch = function(s, k) return Kegiatan.fetch(s, k) end
+H.Serve = function(s, id) return Kegiatan.serve(s, id) end
+H.Research = function(s, a, b, c) return Akademik.research(s, a, b, c) end
+H.Quiz = function(s, choice) return Akademik.answer(s, choice) end
+H.Promote = function(s) return Akademik.promote(s) end
+H.Village = function(s, a, i) return Kegiatan.village(s, a, i) end
+H.Job = function(s, a, b) return Kegiatan.job(s, a, b) end
+H.ClaimBkd = function(s, weekly) return Akademik.claimBkd(s, weekly == true) end
 H.Rebirth = function(s) return Campus.rebirth(s) end
 H.Graduate = function(s, id) return Students.graduate(s, id) end
 H.GraduateAll = function(s)
@@ -276,7 +289,7 @@ task.spawn(function()
 				s.data.playtime += dt
 				Students.tick(s, dt)
 				s.income = Eco.income(s)
-				Eco.earn(s, s.income * dt)
+				Eco.add(s, s.income * dt, "tik")
 				if Eco.bailout(s) then
 					local pool = S.ByRarity.reguler
 					Students.add(s, pool[math.random(#pool)].id)
@@ -293,12 +306,16 @@ task.spawn(function()
 						gpa[i] = math.floor(st.gpa * 1000) / 1000
 					end
 					local _, _, star = Eco.buff(s)
-					Net.ev("Tick"):FireClient(p, s.data.cash, s.income, gpa, math.max(0, s.buffUntil - os.clock()), star, s.data.bank)
+					Net.ev("Tick"):FireClient(p, s.data.cash, s.income, gpa, math.max(0, s.buffUntil - os.clock()), star)
 				end
 			end)
 			if not ok then
 				warn("[DosenSim] tik: " .. tostring(err))
 			end
+		end
+		local fine, why = pcall(Kegiatan.tick)
+		if not fine then
+			warn("[DosenSim] kegiatan: " .. tostring(why))
 		end
 		local ok, err = pcall(Street.tick, dt)
 		if not ok then

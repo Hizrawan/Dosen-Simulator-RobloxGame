@@ -1,6 +1,18 @@
 # Dosen Simulator
 
-Simulator kampus + tycoon untuk Roblox, sesuai `GDD Dosen Simulator.docx`.
+Simulator karier dosen dan kampus untuk Roblox, dari `GDD Dosen Simulator.docx` dengan arah baru: bangun kampus dari ruko sampai internasional sambil naik jabatan sampai Guru Besar.
+
+## Kegiatan pemain
+
+| Kegiatan | Isi | KUM |
+|---|---|---|
+| Mengajar | Kelas 45 detik; mempercepat riset | 1-3 |
+| Layanan mahasiswa | Ambil barang di meja, antar ke antrean loket | 0,2 |
+| Penelitian | Berjalan saat offline, lalu menjawab reviewer | 8-40 |
+| Pengabdian | 8 tugas di Desa Binaan + target bersama satu server | 6 |
+| Kerja sampingan | Kurir, les privat, narasumber | 2 |
+
+Semua angka karier ada di `game/shared/Config/Academic.lua`, syarat akreditasi di `game/shared/Config/Economy.lua`.
 
 ## Penting: jangan tertukar dengan game lain
 
@@ -31,9 +43,11 @@ rojo serve            # lalu Connect ke localhost:34899 di plugin Rojo
 lune run tests/run.luau logika
 lune run tests/run.luau aktif
 lune run tests/run.luau santai
+lune run tests/run.luau karier   # simulasi jabatan per hari
 ```
 
 ## Sebelum rilis
 
 1. Game Settings > Security: aktifkan *Studio Access to API Services* untuk menguji penyimpanan.
 2. Buat gamepass dan produk di Creator Dashboard, isi `id` di `game/shared/Config/Shop.lua`. Selama `id = 0`, toko menampilkan "Segera hadir".
+3. Game Settings > Places: set jumlah pemain server ke **10** (peta punya 10 petak kampus).

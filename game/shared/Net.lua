@@ -5,9 +5,10 @@ local Net = {}
 Net.Functions = {
 	"RecruitStudent", "HoldRecruit", "StartClass", "ResolveEvent", "BuyUpgrade", "Graduate", "GraduateAll", "Accredit", "JoinClass",
 	"PlaceItem", "StoreItem", "LikeCampus", "BuyDecor", "SetStyle", "BuyStaff", "SetAdminFilter", "SetFavorite", "SetSubject", "ClaimDaily",
-	"ClaimMission", "RedeemCode", "Emote", "Vehicle", "Setting", "Ready", "DropStudent", "TutorialStep", "Collect", "Rebirth",
+	"ClaimMission", "RedeemCode", "Emote", "Vehicle", "Setting", "Ready", "DropStudent", "TutorialStep", "Rebirth",
+	"Fetch", "Serve", "Research", "Quiz", "Promote", "Village", "Job", "ClaimBkd",
 }
-Net.Events = { "Data", "Tick", "Campus", "Street", "Class", "Fx", "World" }
+Net.Events = { "Data", "Tick", "Campus", "Street", "Class", "Fx", "World", "Layanan" }
 local folder: Folder
 if RunService:IsServer() then
 	folder = Instance.new("Folder")

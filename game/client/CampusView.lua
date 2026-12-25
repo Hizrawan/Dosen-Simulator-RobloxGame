@@ -7,6 +7,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local W = require(Shared.Config.World)
 local Items = require(Shared.Config.Items)
 local Map = require(Shared.Config.Campus)
+local Work = require(Shared.Config.Academic)
 local E = require(Shared.Config.Economy)
 local S = require(Shared.Config.Students)
 local F = require(Shared.Formulas)
@@ -177,7 +178,11 @@ end
 -- Tanah tiap zona: terkunci, siap dibangun, atau sudah berdiri + jalan setapak
 local function buildGround(p: Plot)
 	local v = p.view
-	local bits = { tostring(v.acc), tostring(p.near), tostring(L.en) }
+	local desks = 0
+	for _, k in Work.OrderList do
+		desks += if v.level >= Work.Orders[k].level then 1 else 0
+	end
+	local bits = { tostring(v.acc), tostring(p.near), tostring(L.en), tostring(desks) }
 	for _, z in Map.Zones do
 		table.insert(bits, if v.built[z.id .. "_dasar"] then "1" else "0")
 	end
@@ -203,7 +208,25 @@ local function buildGround(p: Plot)
 	for _, part in Props.parts("m_lantai", p.cf, { collide = true, parent = g }) do
 		paint(p, part)
 	end
-	Props.model("loket", p.cf * CFrame.new(W.Kasir), { collide = true }).Parent = g
+	local desk = Props.model("loket", p.cf * CFrame.new(W.Kasir), { collide = true })
+	desk.Parent = g
+	local function label(m: Model, text: string)
+		local part = m:FindFirstChild("sign") :: BasePart?
+		if part then
+			local sg = U.new("SurfaceGui", { Face = Enum.NormalId.Back, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 30, LightInfluence = 0, Parent = part })
+			U.text(text, 40, { Size = UDim2.fromScale(0.92, 0.84), Position = UDim2.fromScale(0.04, 0.08), TextScaled = true, TextColor3 = U.C.yellow, TextXAlignment = Enum.TextXAlignment.Center, Parent = sg })
+		end
+	end
+	label(desk, L.t("LAYANAN MAHASISWA", "STUDENT SERVICES"))
+	if p.near then
+		for i, k in Work.OrderList do
+			if i <= desks then
+				Props.model("st_" .. k, p.cf * CFrame.new(W.Stations[k]), { collide = true }).Parent = g
+			end
+		end
+		Props.model("meja_riset", p.cf * CFrame.new(W.Research), { collide = true }).Parent = g
+		Props.model("papan_lowongan", p.cf * CFrame.new(W.JobBoard) * CFrame.Angles(0, math.pi, 0), { collide = true }).Parent = g
+	end
 	for _, e in Map.Paths do
 		local a, b = Map.Walk[e[1]], Map.Walk[e[2]]
 		if e[1] ~= 1 and v.acc >= math.max(a[3], b[3]) then
@@ -479,6 +502,7 @@ RunService.Heartbeat:Connect(function(dt)
 				clearDetail(p)
 			end
 			sync(p, false)
+			State.fire("near", p.i)
 		end
 		if not near then
 			continue

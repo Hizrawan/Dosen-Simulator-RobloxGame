@@ -4,11 +4,14 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local L = require(Shared.Lang)
+local W = require(Shared.Config.World)
+local Map = require(Shared.Config.Campus)
 local Net = require(Shared.Net)
 local U = require(script.Parent.UI)
 local State = require(script.Parent.State)
 local Class = require(script.Parent.Class)
-local Pads = require(script.Parent.Pads)
+local Activity = require(script.Parent.Activity)
+local Career = require(script.Parent.Career)
 local Street = require(script.Parent.Street)
 local M = {}
 local label = U.text("", 24, { Size = UDim2.fromOffset(340, 46), Position = UDim2.new(0.5, 0, 0.24, 0), AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 0, BackgroundColor3 = U.C.yellow, TextXAlignment = Enum.TextXAlignment.Center, Visible = false, ZIndex = 25, Parent = U.Gui })
@@ -35,6 +38,10 @@ beam.Parent = arrowPart
 local a1 = Instance.new("Attachment")
 a1.Parent = arrowPart
 beam.Attachment1 = a1
+local function menu(i: number): GuiObject?
+	local b = U.Gui:FindFirstChild("Menu" .. i, true)
+	return if b and U.Open == nil then b :: any else nil
+end
 local sent = -1
 local function advance(n: number)
 	if State.data.tutorial == n - 1 and sent ~= n then
@@ -77,20 +84,29 @@ function M.init()
 				end
 			end
 		elseif not idle and step == 2 then
-			if d.campusLevel >= 2 or d.acc > 0 then
+			if d.served >= 2 or d.acc > 0 then
 				advance(3)
 			end
-			local nx = Pads.nextPad()
-			if nx and State.cash < nx.cost and State.bank > 0 then
-				text = L.t("Ambil uang di loket", "Collect cash at the booth")
-				world = Pads.padPosition("kasir")
-			else
-				text = L.t("Injak tombol untuk membangun", "Step on a button to build")
-				world = Pads.padPosition("level")
-			end
+			world = Activity.serveGuide()
+			text = if not world then L.t("Mahasiswa segera datang…", "A student is coming…") elseif d.carry then L.t("Antarkan ke mahasiswa!", "Bring it to the student!") else L.t("Ambil barang pesanannya", "Pick up what they need")
 		elseif not idle and step == 3 then
-			if #d.students >= 3 or d.total > 0 then
+			if d.campusLevel >= 2 or d.acc > 0 then
 				advance(4)
+			end
+			local cheap = math.huge
+			for _, n in Map.available(d.built, d.acc) do
+				cheap = math.min(cheap, Map.cost(n))
+			end
+			if State.cash >= cheap then
+				text = L.t("Bangun kampusmu!", "Build your campus!")
+				gui_ = menu(1)
+			else
+				text = L.t("Layani untuk dapat uang", "Serve students for cash")
+				world = Activity.serveGuide()
+			end
+		elseif not idle and step == 4 then
+			if #d.students >= 3 or d.total > 0 then
+				advance(5)
 			end
 			text = L.t("Rekrut mahasiswa di jalan", "Recruit a student outside")
 			local char = Players.LocalPlayer.Character
@@ -102,33 +118,37 @@ function M.init()
 					world = w.rig.root.Position
 				end
 			end
-		elseif not idle and step == 4 then
-			if d.total >= 1 then
-				advance(5)
-			end
-			local ready = false
-			for i in d.students do
-				ready = ready or State.gpaOf(i) >= 4
-			end
-			text = if ready then L.t("Wisudakan mahasiswa pertamamu!", "Graduate your first student!") else L.t("Mengajar mempercepat IPK 4,0", "Teach to reach 4.0")
-			if ready then
-				local r = U.Gui:FindFirstChild("Menu1", true)
-				gui_ = if r and U.Open == nil then r :: any else nil
-			end
 		elseif not idle and step == 5 then
-			if d.campusLevel >= 5 or d.acc > 0 then
+			if d.pubs >= 1 then
 				advance(6)
 			end
-			text = L.t("Bangun 5 bagian kampus", "Build 5 campus parts")
-			local nx = Pads.nextPad()
-			world = Pads.padPosition(if nx and State.cash < nx.cost and State.bank + State.cash >= nx.cost then "kasir" else "level")
+			if #d.riset == 0 then
+				text = L.t("Mulai penelitian pertamamu", "Start your first study")
+				world = (W.Plots[d.plot] * CFrame.new(W.Research)).Position
+			elseif Career.ready() then
+				text = L.t("Riset selesai, kirim artikelnya!", "Study done, submit it!")
+				world = (W.Plots[d.plot] * CFrame.new(W.Research)).Position
+			end
 		elseif not idle and step == 6 then
-			if d.grads >= 3 or d.acc > 0 then
+			if d.abdi >= 1 then
 				advance(7)
 			end
+			if not Activity.busy() then
+				text = L.t("Coba Pengabdian di Kegiatan", "Try Community in Activities")
+			end
 		elseif not idle and step == 7 then
-			if d.acc >= 1 then
+			if d.jab >= 2 or d.acc >= 1 then
 				advance(8)
+			elseif Career.canPromote() then
+				text = L.t("Maju sidang Asisten Ahli!", "Go for your promotion!")
+				gui_ = menu(2)
+			end
+		end
+		-- kurir dan pengabdian memakai panah yang sama
+		if not State.inClass and not State.cutscene then
+			local _, at = Activity.guide()
+			if at then
+				world, text = at, ""
 			end
 		end
 		if U.Open and step >= 2 then
@@ -142,7 +162,7 @@ function M.init()
 				U.pop(label, 0.6)
 			end
 		end
-		label.Position = if State.inClass then UDim2.new(0.5, 0, 0, 108) else UDim2.new(0.5, 0, if State.compact then 0.38 else 0.2, 0)
+		label.Position = if State.inClass then UDim2.new(0.5, 0, 0, 108) else UDim2.new(0.5, 0, 1, -134)
 		arrow:SetAttribute("Off", if world then nil else true)
 		local char = Players.LocalPlayer.Character
 		local root = char and char.PrimaryPart

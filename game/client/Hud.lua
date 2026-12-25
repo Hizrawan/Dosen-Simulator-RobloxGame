@@ -4,22 +4,28 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local F = require(Shared.Formulas)
-local Career = require(Shared.Config.Career)
+local A = require(Shared.Config.Academic)
+local Props = require(Shared.Props)
 local L = require(Shared.Lang)
 local Net = require(Shared.Net)
 local W = require(Shared.Config.World)
+local Map = require(Shared.Config.Campus)
 local U = require(script.Parent.UI)
 local State = require(script.Parent.State)
 local Fx = require(script.Parent.Fx)
 local Audio = require(script.Parent.Audio)
 local Panels = require(script.Parent.Panels)
 local Class = require(script.Parent.Class)
+local Career = require(script.Parent.Career)
+local Activity = require(script.Parent.Activity)
+local Yard = require(script.Parent.Yard)
 local Build = require(script.Parent.Build)
 local M = {}
 local C = U.C
 local ui: any = {}
 M.UI = ui
 local shown = 0
+local badges: () -> ()
 local function outline(l: TextLabel, t: number?)
 	U.new("UIStroke", { Thickness = t or 3, Color = C.ink, Parent = l })
 end
@@ -38,9 +44,12 @@ local function build()
 	ui.income = U.text("", if small then 15 else 17, { Size = UDim2.new(1, -20, 0.36, 0), Position = UDim2.new(0, 12, 0.57, 0), TextColor3 = C.green, TextWrapped = false, Parent = money })
 	Fx.CashTarget = money
 	-- jabatan & XP
-	local rk = U.frame({ Size = UDim2.fromOffset(if small then 176 else 214, 30), Position = UDim2.fromOffset(8, if small then 78 else 92), BackgroundColor3 = C.paper2, ClipsDescendants = true, Parent = root }, { U.corner(12), U.stroke(3) })
+	local rk = U.new("TextButton", { Text = "", Size = UDim2.fromOffset(if small then 176 else 214, 30), Position = UDim2.fromOffset(8, if small then 78 else 92), BackgroundColor3 = C.paper2, ClipsDescendants = true, Parent = root }, { U.corner(12), U.stroke(3) })
+	U.press(rk, function()
+		Career.open("jabatan")
+	end)
 	ui.xp = U.frame({ Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.yellow, Parent = rk }, { U.corner(12) })
-	ui.rank = U.text("", 14, { Size = UDim2.new(1, -14, 1, 0), Position = UDim2.fromOffset(8, 0), ZIndex = 2, TextWrapped = false, Parent = rk })
+	ui.rank = U.text("", 14, { Size = UDim2.new(1, -14, 0.62, 0), Position = UDim2.new(0, 8, 0.19, 0), TextScaled = true, ZIndex = 2, TextWrapped = false, Parent = rk })
 	-- target
 	local tg = U.new("TextButton", { Size = UDim2.fromOffset(if small then math.min(250, vp.X - 390) else 340, 50), Position = UDim2.new(0.5, if small then 0 else 0, 0, 8), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = C.paper, Text = "", Parent = root }, { U.corner(16), U.stroke(3) })
 	if vp.X < 620 then
@@ -57,32 +66,33 @@ local function build()
 	-- kanan
 	local size = if small then 56 else 68
 	local right = U.frame({ Size = UDim2.fromOffset(size, size * 4 + 30), Position = UDim2.new(1, -8, 0, 8), AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 1, Parent = root }, { U.list(8) })
-	for i, b in { { "🏫", L.t("Kampus", "Campus"), C.blue, function() Panels.campus() end }, { "🛋️", L.t("Tata", "Decorate"), C.pink, Build.enter }, { "📒", L.t("Buku", "Yearbook"), C.purple, Panels.book }, { "🛒", L.t("Toko", "Shop"), C.green, Panels.shop } } do
+	for i, b in { { "🏫", L.t("Kampus", "Campus"), C.blue, function() Panels.campus() end }, { "🎖️", L.t("Karier", "Career"), C.purple, function() Career.open(if Career.ready() then nil else "jabatan") end }, { "🛋️", L.t("Tata", "Decorate"), C.pink, Build.enter }, { "🛒", L.t("Toko", "Shop"), C.green, Panels.shop } } do
 		local btn = U.button("", 12, b[3] :: Color3, { Name = "Menu" .. i, Size = UDim2.fromOffset(size, size), LayoutOrder = i, Parent = right }, b[4] :: any)
 		U.text(b[1] :: string, size * 0.45, { Size = UDim2.new(1, 0, 0.62, 0), Position = UDim2.fromScale(0, 0.03), TextXAlignment = Enum.TextXAlignment.Center, Parent = btn })
 		local l = U.text(b[2] :: string, if small then 12 else 14, { Size = UDim2.new(1, 0, 0.32, 0), Position = UDim2.fromScale(0, 0.63), TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.white, TextWrapped = false, Parent = btn })
 		outline(l, 2)
+		if i <= 2 then
+			ui["dot" .. i] = U.text("", 13, { Size = UDim2.fromOffset(24, 22), Position = UDim2.fromOffset(-9, -6), BackgroundTransparency = 0, BackgroundColor3 = C.red, TextColor3 = C.white, TextXAlignment = Enum.TextXAlignment.Center, Visible = false, ZIndex = 4, Parent = btn })
+			U.corner(11).Parent = ui["dot" .. i]
+		end
 	end
 	-- kiri: ikon kecil
-	local left = U.frame({ Size = UDim2.fromOffset(210, 50), Position = UDim2.fromOffset(8, if small then 114 else 130), BackgroundTransparency = 1, Parent = root }, { U.list(7, true) })
-	for i, b in { { "📅", function() Panels.daily() end, "daily" }, { "😄", Panels.emotes }, { "🛵", function()
+	local left = U.frame({ Size = UDim2.fromOffset(270, 46), Position = UDim2.fromOffset(8, if small then 114 else 130), BackgroundTransparency = 1, Parent = root }, { U.list(7, true) })
+	for i, b in { { "📅", function() Panels.daily() end, "daily" }, { "📒", Panels.book }, { "😄", Panels.emotes }, { "🛵", function()
 		if not Net.fn("Vehicle"):InvokeServer() then
-			U.toast(L.t("Motor kampus terbuka di level dosen 20", "The scooter unlocks at career level 20"), C.orange)
+			U.toast(L.t("Motor kampus terbuka setelah jadi Asisten Ahli", "The scooter unlocks at Assistant Lecturer"), C.orange)
 		end
 	end }, { "📷", function()
 		State.photo = true
 		State.fire("hud")
 	end }, { "⚙️", Panels.settings } } do
-		local k = U.button(b[1] :: string, 23, C.paper, { Size = UDim2.fromOffset(48, 48), LayoutOrder = i, Parent = left }, b[2] :: any)
-		if vp.X < 620 then
-			k.Size = UDim2.fromOffset(48, 48)
-		end
+		local k = U.button(b[1] :: string, 23, C.paper, { Size = UDim2.fromOffset(if small then 40 else 44, if small then 40 else 44), LayoutOrder = i, Parent = left }, b[2] :: any)
 		if b[3] then
 			ui.dailyDot = U.frame({ Size = UDim2.fromOffset(16, 16), Position = UDim2.new(1, -9, 0, -5), BackgroundColor3 = C.red, Visible = false, ZIndex = 3, Parent = k }, { U.corner(8), U.stroke(2) })
 		end
 	end
 	-- tombol kelas
-	ui.classBtn = U.button("", 24, C.orange, { Size = UDim2.fromOffset(if small then 216 else 256, 66), Position = UDim2.new(0.5, 0, 1, -12), AnchorPoint = Vector2.new(0.5, 1), Parent = root }, function()
+	ui.classBtn = U.button("", 24, C.orange, { Size = UDim2.fromOffset(if small then 176 else 226, 62), Position = UDim2.new(0.5, if small then 84 else 108, 1, -12), AnchorPoint = Vector2.new(0.5, 1), Parent = root }, function()
 		if ui.joinPlot then
 			local v = State.views[ui.joinPlot]
 			local ok, why = Net.fn("JoinClass"):InvokeServer(v and v.owner)
@@ -94,12 +104,19 @@ local function build()
 			local char = Players.LocalPlayer.Character
 			if char then
 				Audio.play("wush")
-				char:PivotTo(W.Plots[State.data.plot] * CFrame.new(0, 4, 21))
+				char:PivotTo(W.Plots[State.data.plot] * CFrame.new(0, 4, 24))
 			end
 		else
 			Class.request()
 		end
 	end)
+	ui.actBtn = U.button("📋 " .. L.t("KEGIATAN", "ACTIVITIES"), if small then 19 else 23, C.purple, { Size = UDim2.fromOffset(if small then 158 else 206, 62), Position = UDim2.new(0.5, if small then -88 else -114, 1, -12), AnchorPoint = Vector2.new(0.5, 1), Parent = root }, function()
+		Career.open("kegiatan")
+	end)
+	-- kemajuan kegiatan yang sedang berjalan
+	ui.job = U.text("", 22, { Size = UDim2.fromOffset(210, 42), Position = UDim2.new(0.5, 0, 0, 98), AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 0, BackgroundColor3 = C.yellow, TextXAlignment = Enum.TextXAlignment.Center, Visible = false, Parent = root })
+	U.corner(14).Parent = ui.job
+	U.stroke(3).Parent = ui.job
 	ui.like = U.button("❤️", 20, C.pink, { Size = UDim2.fromOffset(150, 48), Position = UDim2.new(0.5, 0, 1, -88), AnchorPoint = Vector2.new(0.5, 1), Visible = false, Parent = root }, function()
 		local v = State.views[ui.nearPlot or 0]
 		if v then
@@ -143,10 +160,16 @@ local function goal()
 	elseif d.grads < need.grads then
 		ui.goal.Text = "🎓 " .. L.t("Akreditasi ", "Accreditation ") .. need.grade .. ": " .. L.t("Wisuda ", "Graduate ") .. d.grads .. "/" .. need.grads
 		ui.goalFill.Size = UDim2.fromScale(d.grads / need.grads, 1)
-	elseif State.cash < need.cost then
-		ui.goal.Text = "💰 " .. L.t("Akreditasi ", "Accreditation ") .. need.grade .. ": " .. L.rp(State.cash) .. "/" .. L.rp(need.cost)
-		ui.goalFill.Size = UDim2.fromScale(State.cash / need.cost, 1)
 	else
+		-- syarat akreditasi berikutnya yang belum terpenuhi
+		for _, q in { "4", "5", "6", "1" } do
+			local n = Yard.needs()[tonumber(q) :: number]
+			if n[3] < n[4] then
+				ui.goal.Text = n[1] .. " " .. L.t("Akreditasi ", "Accreditation ") .. need.grade .. ": " .. n[2] .. " " .. (if n[5] then L.rp(n[3]) .. "/" .. L.rp(n[4]) else n[3] .. "/" .. n[4])
+				ui.goalFill.Size = UDim2.fromScale(math.clamp(n[3] / n[4], 0, 1), 1)
+				return
+			end
+		end
 		ui.goal.Text = "🏅 " .. L.t("SIAP AKREDITASI! Ketuk di sini", "READY! Tap here")
 		ui.goalFill.Size = UDim2.fromScale(1, 1)
 	end
@@ -156,14 +179,29 @@ local function visibility()
 	ui.root.Visible = not hide
 	ui.photo.Visible = State.photo
 end
+-- angka merah: berapa bagian kampus yang sudah terbeli uangnya, dan karier yang siap diambil
+function badges()
+	local d = State.data
+	local n = 0
+	for _, node in Map.available(d.built, d.acc) do
+		n += if State.cash >= Map.cost(node) then 1 else 0
+	end
+	ui.dot1.Visible = n > 0
+	ui.dot1.Text = tostring(n)
+	ui.dot2.Visible = Career.ready()
+	ui.dot2.Text = "!"
+end
 function M.refresh()
 	local d = State.data
 	if not d then
 		return
 	end
-	local rank = Career.rank(d.level)
-	ui.rank.Text = "Lv " .. d.level .. " · " .. (if L.en then rank[3] else rank[2])
-	ui.xp.Size = UDim2.fromScale(math.clamp(d.xp / F.xpNeeded(d.level), 0, 1), 1)
+	local rank, nxt = A.Ranks[d.jab], A.Ranks[d.jab + 1]
+	local kum = A.kum(d.kum)
+	ui.rank.Text = "🎖️ " .. L.pick(rank.name) .. "  " .. math.floor(kum) .. (if nxt then "/" .. nxt.kum else "")
+	ui.xp.BackgroundColor3 = Props.color(rank.color):Lerp(C.white, 0.35)
+	ui.xp.Size = UDim2.fromScale(if nxt then math.clamp((kum - rank.kum) / (nxt.kum - rank.kum), 0, 1) else 1, 1)
+	badges()
 	ui.dailyDot.Visible = d.tutorial >= 4 and Panels.dailyReady()
 	goal()
 	visibility()
@@ -189,6 +227,7 @@ function M.init()
 	State.on("tick", function()
 		if State.data then
 			goal()
+			badges()
 			ui.income.Text = "+" .. L.rp(State.income) .. L.t("/dtk", "/s")
 		end
 	end)
@@ -198,7 +237,7 @@ function M.init()
 			return
 		end
 		-- angka uang bergulir halus
-		local target = State.cash + (if State.data.staff.bendahara then State.income * math.min(1, os.clock() - (State.tickAt or 0)) else 0)
+		local target = State.cash + State.income * math.min(1, os.clock() - (State.tickAt or 0))
 		shown += (target - shown) * math.min(1, dt * 9)
 		if math.abs(target - shown) < 1 then
 			shown = target
@@ -246,6 +285,9 @@ function M.init()
 				btn.BackgroundColor3 = if math.floor(os.clock() * 1.5) % 2 == 0 then C.orange else Color3.fromHex("FF9F45")
 			end
 		end
+		local text = Activity.guide()
+		ui.job.Visible = text ~= nil
+		ui.job.Text = text or ""
 		-- festival
 		local w = State.world
 		if w.festivalNext then

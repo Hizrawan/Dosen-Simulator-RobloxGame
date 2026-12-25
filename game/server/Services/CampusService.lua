@@ -3,7 +3,6 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local E = require(Shared.Config.Economy)
 local Map = require(Shared.Config.Campus)
-local W = require(Shared.Config.World)
 local F = require(Shared.Formulas)
 local Rules = require(Shared.BuildRules)
 local Net = require(Shared.Net)
@@ -20,7 +19,7 @@ function M.view(s: R.Session): any
 	for i, st in d.students do
 		list[i] = { id = st.id, c = st.characterId, m = st.mutation, r = st.gpa >= 4, f = st.favorite }
 	end
-	return { plot = s.plot, owner = s.player.UserId, name = s.player.DisplayName, acc = d.accreditation, level = d.campusLevel, built = d.built, branch = d.branch, seats = d.seats, layout = d.layout, styles = d.styles, students = list, staff = d.staff, likes = d.likes, rank = d.level, vip = s.passes.vip == true }
+	return { plot = s.plot, owner = s.player.UserId, name = s.player.DisplayName, acc = d.accreditation, level = d.campusLevel, built = d.built, branch = d.branch, seats = d.seats, layout = d.layout, styles = d.styles, students = list, staff = d.staff, likes = d.likes, rank = d.jab, vip = s.passes.vip == true }
 end
 function M.push(s: R.Session)
 	Net.ev("Campus"):FireAllClients(M.view(s))
@@ -72,14 +71,6 @@ function M.buy(s: R.Session, kind: any, id: any): (boolean, any)
 	changed(s)
 	return true, if kind == "kursi" then d.seats else d.campusLevel
 end
-function M.collect(s: R.Session): (boolean, number)
-	local pos = R.localPos(s.player, W.Plots[s.plot])
-	if not pos or (Vector3.new(pos.X, 0, pos.Z) - W.KasirPad).Magnitude > 14 then
-		return false, 0
-	end
-	local n = Eco.collect(s)
-	return n > 0, n
-end
 function M.buyStaff(s: R.Session, id: any): (boolean, string)
 	for _, st in E.Staff do
 		if st.id == id then
@@ -101,7 +92,7 @@ function M.buyStaff(s: R.Session, id: any): (boolean, string)
 end
 function M.canAccredit(d: any): boolean
 	local need = F.stage(d.accreditation).need
-	return need ~= nil and d.cash >= need.cost and d.graduatedThisStage >= need.grads and d.campusLevel >= need.level
+	return need ~= nil and d.cash >= need.cost and d.graduatedThisStage >= need.grads and d.campusLevel >= need.level and d.pubs >= need.pub and d.abdi >= need.abdi and d.jab >= need.jab
 end
 function M.accredit(s: R.Session): (boolean, string)
 	local d = s.data
@@ -130,7 +121,7 @@ function M.rebirth(s: R.Session): (boolean, any)
 	end
 	d.branch += 1
 	d.accreditation, d.campusLevel, d.built, d.graduatedThisStage = 0, 0, {}, 0
-	d.cash, d.bank = E.StartCash, 0
+	d.cash = E.StartCash
 	local favs: { any } = {}
 	for _, st in d.students do
 		if st.favorite then

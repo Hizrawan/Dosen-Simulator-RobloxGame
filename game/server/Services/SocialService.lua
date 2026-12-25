@@ -6,6 +6,7 @@ local DSS = game:GetService("DataStoreService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local E = require(Shared.Config.Economy)
 local Career = require(Shared.Config.Career)
+local A = require(Shared.Config.Academic)
 local S = require(Shared.Config.Students)
 local Ev = require(Shared.Config.Events)
 local Props = require(Shared.Props)
@@ -76,10 +77,10 @@ local function nameOf(id: number): string
 	return names[id]
 end
 function M.refreshBoards()
-	local defs: { [string]: string } = { wisuda = "ds2_wisuda", level = "ds2_level", langka = "ds2_langka_" .. R.week() }
+	local defs: { [string]: string } = { wisuda = "ds2_wisuda", level = "ds4_kum", langka = "ds2_langka_" .. R.week() }
 	local value: { [string]: (any) -> number } = {
 		wisuda = function(d: any) return d.totalGraduated end,
-		level = function(d: any) return d.level end,
+		level = function(d: any) return A.kum(d.kum) end,
 		langka = function(d: any) return if d.rarestWeek == R.week() then d.rarestValue else 0 end,
 	}
 	for k, n in defs do
@@ -141,7 +142,8 @@ function M.dress(s: R.Session)
 	if old then
 		old:Destroy()
 	end
-	local rank, idx = Career.rank(s.data.level)
+	local idx = s.data.jab
+	local rank = A.Ranks[idx]
 	local function put(id: string, to: BasePart, cf: CFrame, opt: any?)
 		local m = Props.weld(id, to, cf, opt)
 		m:SetAttribute("DSGear", true)
@@ -151,10 +153,10 @@ function M.dress(s: R.Session)
 	local mid = CFrame.new(0, if torso.Name == "UpperTorso" then -0.25 else 0, 0)
 	if s.passes.kostum or s.passes.starter then
 		put("g_jas", torso, mid, { override = if s.passes.kostum then "FF4FA3" else "1FB5A6", material = if s.passes.kostum then Enum.Material.Neon else nil })
-	elseif idx >= 7 then
+	elseif idx >= 8 then
 		put("g_toga", torso, mid)
 		put("g_topi_toga", head, CFrame.new(0, 0.25, 0))
-	elseif idx >= 5 then
+	elseif idx >= 4 then
 		put("g_jas", torso, mid)
 	elseif idx >= 2 then
 		put("g_batik", torso, mid)
@@ -162,7 +164,7 @@ function M.dress(s: R.Session)
 	else
 		put("g_tas", torso, mid)
 	end
-	if idx >= 7 then
+	if idx >= 8 then
 		for i = 1, 4 do
 			put("buku_aura", root, CFrame.Angles(0, i * math.pi / 2, 0) * CFrame.new(0, 1.2, -3.2) * CFrame.Angles(0.5, 0, 0.3), { tint = nil })
 		end
@@ -186,9 +188,8 @@ function M.dress(s: R.Session)
 		l.TextStrokeColor3 = Color3.fromRGB(30, 28, 44)
 		l.Parent = bb
 	end
-	local stars = if s.data.level >= 110 then " " .. string.rep("★", math.min(5, (s.data.level - 100) // 10)) else ""
 	line((if s.passes.vip then "👑 " else "") .. s.player.DisplayName, 0, 0.52, Color3.new(1, 1, 1))
-	line(rank[2] .. " · Lv " .. s.data.level .. stars, 0.52, 0.46, Props.color(rank[6]))
+	line(rank.name[1] .. " · Lv " .. s.data.level, 0.52, 0.46, Props.color(rank.color))
 	bb.Parent = head
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	if hum then
@@ -204,8 +205,7 @@ function M.dress(s: R.Session)
 	end
 end
 function M.vehicle(s: R.Session): (boolean, string)
-	local _, idx = Career.rank(s.data.level)
-	if idx < 3 and not s.passes.golf then
+	if s.data.jab < 2 and not s.passes.golf then
 		return false, "level"
 	end
 	s.vehicle = not s.vehicle

@@ -8,7 +8,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local E = require(Shared.Config.Economy)
 local S = require(Shared.Config.Students)
 local Ev = require(Shared.Config.Events)
-local Career = require(Shared.Config.Career)
+local A = require(Shared.Config.Academic)
 local Shop = require(Shared.Config.Shop)
 local W = require(Shared.Config.World)
 local L = require(Shared.Lang)
@@ -24,7 +24,9 @@ local Street = require(script.Parent.Street)
 local Panels = require(script.Parent.Panels)
 local Build = require(script.Parent.Build)
 local Hud = require(script.Parent.Hud)
-local Pads = require(script.Parent.Pads)
+local Yard = require(script.Parent.Yard)
+local Activity = require(script.Parent.Activity)
+local Career = require(script.Parent.Career)
 local Tutorial = require(script.Parent.Tutorial)
 local me = Players.LocalPlayer
 State.liveClass = {}
@@ -37,13 +39,15 @@ Street.init()
 Panels.init()
 Build.init()
 Hud.init()
-Pads.init()
+Yard.init()
+Activity.init()
+Career.init()
 Tutorial.init()
 
 local first = true
 Net.ev("Data").OnClientEvent:Connect(function(d: any)
 	State.data = d
-	State.cash, State.bank = d.cash, d.bank
+	State.cash = d.cash
 	if first then
 		first = false
 		if d.tutorial == 0 and not d.settings.en and string.sub(me.LocaleId, 1, 2) ~= "id" and d.country ~= "ID" then
@@ -58,9 +62,8 @@ Net.ev("Data").OnClientEvent:Connect(function(d: any)
 	end
 	State.fire("data")
 end)
-Net.ev("Tick").OnClientEvent:Connect(function(cash: number, income: number, gpa: { number }, buff: number, star: number, bank: number)
+Net.ev("Tick").OnClientEvent:Connect(function(cash: number, income: number, gpa: { number }, buff: number, star: number)
 	State.cash, State.income, State.gpa, State.buffLeft, State.buffStar, State.buffAt, State.tickAt = cash, income, gpa, buff, star, os.clock(), os.clock()
-	State.bank = bank
 	State.fire("tick")
 end)
 Net.ev("Campus").OnClientEvent:Connect(Campus.update)
@@ -77,25 +80,64 @@ local function character(userId: number): Model?
 	return if p then p.Character else nil
 end
 local H: { [string]: (...any) -> () } = {}
-H.level = function(userId: any, level: any, ranked: any)
+H.level = function(userId: any, level: any)
 	local char = character(userId)
 	local root = char and char.PrimaryPart
 	if root then
 		Fx.burst(root.Position, "FFD23F", 30, 18, 1.1)
 		Fx.float(root.Position + Vector3.new(0, 3, 0), "LEVEL " .. level .. "!", U.C.yellow, 34)
 	end
-	local rank = Career.rank(level)
 	if userId == me.UserId then
 		Audio.play("level")
-		if ranked then
-			task.wait(if State.inClass then 4 else 0.4)
-			Fx.banner(L.t("NAIK JABATAN!", "PROMOTED!"), (if L.en then rank[3] else rank[2]) .. "  ·  🎁 " .. (if L.en then rank[5] else rank[4]), Props.color(rank[6]), 3.4)
-			Fx.confetti(70)
-		end
-	elseif ranked and level >= 100 then
-		local p = Players:GetPlayerByUserId(userId)
-		Fx.banner("👑 " .. L.t("REKTOR LEGENDA", "LEGENDARY RECTOR"), if p then p.DisplayName else "", U.C.red, 4)
 	end
+end
+H.jabatan = function(userId: any, name: any, jab: any)
+	local rank = A.Ranks[jab]
+	local char = character(userId)
+	local root = char and char.PrimaryPart
+	if root then
+		Fx.burst(root.Position, rank.color, 60, 26, 1.6)
+	end
+	if userId == me.UserId then
+		U.close()
+		Audio.play("festival")
+		Audio.play("stempel")
+		Fx.flash(Props.color(rank.color), 0.6)
+		Fx.confetti(130)
+		Fx.banner(L.t("SK TERBIT: ", "PROMOTED: ") .. string.upper(L.pick(rank.name)), "🎁 " .. L.pick(rank.perk) .. "  ·  +10% " .. L.t("pemasukan", "income"), Props.color(rank.color), 4.2)
+	else
+		U.toast("🎖️ " .. name .. L.t(" kini ", " is now ") .. L.pick(rank.name) .. "!", Props.color(rank.color))
+		if jab >= 8 then
+			Fx.banner("🎓 " .. L.t("GURU BESAR BARU!", "NEW PROFESSOR!"), name, Props.color(rank.color), 4)
+		end
+	end
+end
+H.terbit = function(userId: any, name: any, j: any, f: any)
+	if userId ~= me.UserId then
+		U.toast(A.Fields[f].icon .. " " .. name .. L.t(" menerbitkan ", " published in ") .. L.pick(A.Journals[j].name), U.C.purple)
+	end
+end
+H.kum = function(kind: any, gain: any)
+	for _, k in A.Kinds do
+		if k.id == kind then
+			U.toast(k.icon .. " +" .. gain .. " KUM", Props.color(k.color))
+		end
+	end
+end
+H.dilayani = function(plot: any, o: any, pay: any, userId: any, streak: any)
+	Activity.served(plot, o, pay, userId, streak)
+end
+H.abdi = function(ok: any, cash: any)
+	Activity.villageEnd(ok, cash)
+end
+H.kerja = function(id: any, units: any, cash: any)
+	Activity.jobEnd(id, units, cash)
+end
+H.gotongroyong = function()
+	Activity.Community = 0
+	Audio.play("festival")
+	Fx.confetti(120)
+	Fx.banner(L.t("GOTONG ROYONG TUNTAS!", "TEAMWORK COMPLETE!"), L.t("Semua yang membantu desa mendapat bonus besar", "Everyone who helped the village gets a big bonus"), U.C.green, 4)
 end
 H.mutasi = function(plot: any, id: any, mutation: any)
 	local m = S.Mutations[mutation]

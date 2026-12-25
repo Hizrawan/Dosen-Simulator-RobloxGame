@@ -1,4 +1,4 @@
--- Uji logika murni di luar Roblox. Bagian: logika | aktif | santai (tanpa argumen = semua)
+-- Uji logika murni di luar Roblox. Bagian: logika | aktif | santai | karier (tanpa argumen = semua)
 -- Paralel: for p in logika aktif santai; do lune run tests/run.luau $p & done; wait
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -22,7 +22,7 @@ local function load(path)
 end
 local E, S, I, Ev = load("Config/Economy"), load("Config/Students"), load("Config/Items"), load("Config/Events")
 local F, R, Models, W = load("Formulas"), load("BuildRules"), load("Models"), load("Config/World")
-local C = load("Config/Campus")
+local C, A = load("Config/Campus"), load("Config/Academic")
 local pass, fail = 0, 0
 local function ok(c, name)
 	if c then pass += 1 else fail += 1; print("GAGAL  " .. name) end
@@ -66,9 +66,8 @@ do
 	while true do
 		local av = C.available(built, acc)
 		if #av == 0 then if acc == 5 then break end; ok(C.count(built) == C.Cumulative[acc + 1], "tahap tuntas " .. acc); acc += 1 else
-			ok(#av <= 6, "tombol tidak terlalu ramai: " .. #av)
+			ok(#av <= 6, "daftar bangun tidak terlalu ramai: " .. #av)
 			table.sort(av, function(a, b) return a.idx < b.idx end)
-			for i, a in av do for j = i + 1, #av do ok((a.pad - av[j].pad).Magnitude > 5.5, "tombol berimpit: " .. a.id .. " x " .. av[j].id) end end
 			built[av[1].id] = true; n += 1
 		end
 	end
@@ -79,6 +78,24 @@ ok(#lay <= 150, "di bawah batas 150: " .. #lay)
 ok(not R.check({}, "kaktus", 1, -5, 0), "lorong dijaga"); ok(not R.check({}, "kaktus", 3, -27, 0), "area papan dijaga")
 ok(not R.check({}, "seat", 28, 20, 0), "kursi harus di dalam"); ok(not R.check({}, "kaktus", 0 / 0, 0, 0), "NaN ditolak"); ok(not R.check({}, "kaktus", 25, -5, 0), "dinding luar dijaga"); ok(not R.check({}, "kaktus", 45, -5, 0), "gedung lain dijaga")
 for _, c in W.Plots do ok(math.abs(math.abs(c.Position.Z) - 48) < 1e-6, "petak berjarak sama") end
+ok(#W.Plots == 10, "10 kampus per server")
+-- Karier: syarat naik terus, soal lengkap, model ada, meja layanan tidak menabrak isi halaman
+for i = 2, #A.Ranks do local a, b = A.Ranks[i - 1], A.Ranks[i]; ok(b.kum > a.kum and b.pub >= (a.pub or 0) and b.abdi >= (a.abdi or 0), "jabatan " .. i) end
+ok(#A.Questions >= A.SidangQuestions + 5, "soal cukup"); for _, q in A.Questions do ok(#q == 6, "soal lengkap") end
+for k, o in A.Orders do ok(Models[o.model] ~= nil and Models["st_" .. k] ~= nil and W.Stations[k] ~= nil, "layanan " .. k) end
+for _, k in A.Village.kinds do ok(Models[k.model] ~= nil, "model desa " .. k.model) end
+for _, s in A.Village.spots do ok(A.Village.kinds[s[3]] ~= nil, "tugas desa") end; ok(#A.Village.spots >= A.Village.tasks, "tugas desa cukup")
+for _, k in A.Kinds do ok(A.Bkd.goals[k.id] ~= nil and A.Bkd.text[k.id] ~= nil, "BKD " .. k.id) end
+for _, st in E.Stages do if st.need then ok(st.need.jab <= #A.Ranks, "jabatan akreditasi") end end
+do
+	local spots = { { W.Research, 4.2, 2.6 }, { W.JobBoard, 2.7, 0.8 }, { W.Kasir, 3.9, 2.4 } }
+	for _, p in W.Stations do table.insert(spots, { p, 2, 1.4 }) end
+	for i, a in spots do
+		for j = i + 1, #spots do local b = spots[j]; ok(math.abs(a[1].X - b[1].X) >= a[2] + b[2] or math.abs(a[1].Z - b[1].Z) >= a[3] + b[3], "meja berimpit " .. i .. "x" .. j) end
+		for _, b in R.Blocks do if b.layer == "floor" then local r = b.rect
+			ok(a[1].X - a[2] >= r.x1 - .01 or a[1].X + a[2] <= r.x0 + .01 or a[1].Z - a[3] >= r.z1 - .01 or a[1].Z + a[3] <= r.z0 + .01, "meja " .. i .. " menabrak " .. b.id) end end
+	end
+end
 end
 -- Simulasi pemain bot yang membeli rakus
 local function sim(active, seed)
@@ -91,6 +108,8 @@ local function sim(active, seed)
 		local k, g = 1, 1
 		if active then k, g = 2.3, 1.8 elseif t % 250 < 75 then k, g = 2, 1.5 end
 		cash += F.income(students, level, acc, k, 1)
+		-- melayani mahasiswa di sela kelas (sekitar 5 layanan per menit)
+		if active and t % 12 == 0 then cash += math.max(A.OrderFloor, F.income(students, level, acc, 1, 1) * A.OrderSeconds) * 1.5 end
 		local stage = F.stage(acc)
 		for i = #students, 1, -1 do
 			local s = students[i]; s.gpa = math.min(4, s.gpa + F.gpaPerSecond(s.characterId) * g)
@@ -131,6 +150,41 @@ for _, mode in { true, false } do
 	local line = if mode then "aktif  " else "santai "
 	for i, l in all do table.sort(l); line ..= string.format("%s=%.0fmnt  ", G[i], l[math.ceil(#l / 2)] or -1) end
 	print(line); ok(#all[5] == 9, "bot selalu tamat (tidak terkunci)")
+end
+-- Karier: pemain harian 45 menit dan pemain rajin 2 jam. Riset panjang berjalan semalaman.
+if not PART or PART == "karier" then
+	local function career(classes, village, jobs, serves, short)
+		local d = { jab = 1, pubs = 0, abdi = 0, intl = 0, kum = { ajar = 0, riset = 0, abdi = 0, tunjang = 0 } }
+		local days, overnight, acc, accDays = {}, {}, 0, {}
+		for day = 1, 120 do
+			local today = {}
+			local function credit(k, n)
+				local cap; for _, q in A.Kinds do if q.id == k then cap = q.cap end end
+				local full = math.clamp(cap - (today[k] or 0), 0, n); today[k] = (today[k] or 0) + n
+				d.kum[k] += full + (n - full) * A.OverCap
+			end
+			local function publish(j) d.pubs += 1; if A.Journals[j].intl then d.intl += 1 end; credit("riset", A.Journals[j].kum) end
+			for _, j in overnight do publish(j) end
+			for _ = 1, short do publish(1) end
+			for _ = 1, classes do credit("ajar", 2.4) end
+			for _ = 1, village do credit("abdi", A.Village.kum); d.abdi += 1 end
+			credit("tunjang", jobs * A.JobKum + serves * A.ServedKum + A.Bkd.kum)
+			while true do
+				local n = A.Ranks[d.jab + 1]
+				if not n or A.kum(d.kum) < n.kum or d.pubs < n.pub or d.abdi < n.abdi or d.intl < n.intl then break end
+				d.jab += 1; days[d.jab] = day
+			end
+			while acc < 5 do local n = E.Stages[acc + 1].need; if d.pubs >= n.pub and d.abdi >= n.abdi and d.jab >= n.jab then acc += 1; accDays[acc] = day else break end end
+			overnight = {}
+			for i = 1, A.slots(d.jab) do local best = 1; for k, j in A.Journals do if d.jab >= j.jab then best = k end end; overnight[i] = best end
+		end
+		return days, accDays
+	end
+	for name, a in { santai = { 5, 1, 1, 15, 1 }, rajin = { 14, 4, 5, 60, 6 } } do
+		local d, acc = career(table.unpack(a))
+		print(string.format("%s  Asisten Ahli=h%d Lektor=h%d Lektor Kepala=h%d Guru Besar=h%d Utama=h%d | syarat akreditasi C=h%d B=h%d A=h%d Unggul=h%d Intl=h%d", name, d[2], d[3], d[5], d[8], d[9], table.unpack(acc)))
+		ok(d[2] <= 2, name .. ": Asisten Ahli cepat"); ok(d[8] >= (if name == "rajin" then 6 else 12), name .. ": Guru Besar tidak instan"); ok(d[8] <= 35, name .. ": Guru Besar bisa dicapai")
+	end
 end
 print(string.format("%d lulus, %d gagal", pass, fail))
 if fail > 0 then require("@lune/process").exit(1) end

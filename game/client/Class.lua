@@ -466,7 +466,7 @@ end
 function M.request()
 	local ok, why = Net.fn("StartClass"):InvokeServer()
 	if not ok then
-		local msg = ({ jeda = L.t("Istirahat dulu sebentar", "Take a short break first"), kosong = L.t("Rekrut mahasiswa dulu!", "Recruit a student first!"), jauh = L.t("Kembali ke kampusmu dulu", "Head back to your campus"), aktif = L.t("Kelas sedang berjalan", "A class is running") } :: any)[why]
+		local msg = ({ jeda = L.t("Istirahat dulu sebentar", "Take a short break first"), kosong = L.t("Rekrut mahasiswa dulu!", "Recruit a student first!"), jauh = L.t("Kembali ke kampusmu dulu", "Head back to your campus"), aktif = L.t("Kelas sedang berjalan", "A class is running"), sibuk = L.t("Selesaikan kegiatanmu dulu", "Finish your activity first") } :: any)[why]
 		U.toast(msg or L.t("Belum bisa mulai", "Can't start yet"), U.C.red)
 		Audio.play("salah")
 	end

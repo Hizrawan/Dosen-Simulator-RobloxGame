@@ -9,6 +9,7 @@ local S = require(Shared.Config.Students)
 local Items = require(Shared.Config.Items)
 local Campus = require(Shared.Config.Campus)
 local Rules = require(Shared.BuildRules)
+local Academic = require(Shared.Config.Academic)
 local D = {}
 local LOCK_TTL = 180
 local token = HttpService:GenerateGUID(false)
@@ -29,7 +30,8 @@ end
 function D.default(): any
 	local d: any = {
 		version = E.DataVersion, cash = E.StartCash, xp = 0, level = 1, accreditation = 0, graduatedThisStage = 0, totalGraduated = 0,
-		seats = E.SeatStart, campusLevel = 0, built = {}, bank = 0, branch = 0, layout = {}, decorOwned = {}, stylesOwned = { floor = { kayu = true }, wall = { polos = true }, roof = { merah = true } },
+		seats = E.SeatStart, campusLevel = 0, built = {}, branch = 0, jab = 1, kum = { ajar = 0, riset = 0, abdi = 0, tunjang = 0 }, kumDay = 0, kumToday = {}, riset = {}, bidang = {}, pubs = 0, intl = 0, abdi = 0, served = 0, jobs = 0,
+		bkd = { day = 0, c = {}, done = false, week = 0, days = 0, claimed = false }, layout = {}, decorOwned = {}, stylesOwned = { floor = { kayu = true }, wall = { polos = true }, roof = { merah = true } },
 		styles = { floor = "kayu", wall = "polos", roof = "merah" }, students = {}, staff = {}, adminFilter = { reguler = true }, yearbook = {}, cosmetics = {},
 		daily = { lastDay = 0, streak = 0, missionDay = 0, missions = {}, claimed = {} }, purchases = {}, codes = {}, likes = 0, likeDay = 0, liked = {}, subject = "",
 		tutorial = 0, playtime = 0, geniusSeen = false, settings = { music = true, sfx = true, lite = false, en = false }, lastSeen = os.time(), rarestWeek = 0, rarestValue = 0, coop = 0,
@@ -61,7 +63,7 @@ function D.reconcile(raw: any): any
 			d[k] = raw[k]
 		end
 	end
-	for _, k in { "cash", "xp", "level", "seats", "campusLevel", "accreditation", "bank", "branch" } do
+	for _, k in { "cash", "xp", "level", "seats", "campusLevel", "accreditation", "branch", "jab", "pubs", "intl", "abdi", "served", "jobs" } do
 		if d[k] ~= d[k] or d[k] < 0 or d[k] == math.huge then
 			d[k] = D.default()[k]
 		end
@@ -94,6 +96,7 @@ function D.reconcile(raw: any): any
 		end
 	end
 	d.campusLevel = Campus.count(d.built)
+	d.jab = math.clamp(math.floor(d.jab), 1, #Academic.Ranks)
 	d.version = E.DataVersion
 	return d
 end

@@ -70,6 +70,16 @@ local function tabbed(name: string, title: string, color: Color3, w: number, h: 
 		end
 	end)
 end
+M.tabbed, M.row, M.err = tabbed, row, err
+-- Baris syarat dengan batang kemajuan
+function M.need(list: Instance, order: number, name: string, have: number, want: number, money: boolean)
+	local r = row(list, 50, order)
+	local done = have >= want
+	U.text((if done then "✅ " else "") .. name, 16, { Size = UDim2.new(0.5, -12, 1, 0), Position = UDim2.fromOffset(12, 0), Parent = r })
+	local b, fill = U.bar({ Size = UDim2.new(0.46, 0, 0, 26), Position = UDim2.new(0.51, 0, 0, 12), Parent = r }, if done then C.green else C.orange)
+	fill.Size = UDim2.fromScale(math.clamp(have / want, 0.02, 1), 1)
+	U.text(if money then L.rp(have) .. " / " .. L.rp(want) else tostring(have) .. " / " .. want, 15, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3, Parent = b })
+end
 -- KAMPUS ------------------------------------------------------------------------
 local function tabUpgrade(list: Instance)
 	local d = State.data
@@ -91,7 +101,7 @@ local function tabUpgrade(list: Instance)
 	for _, n in open do
 		local z = Map.Zone[n.zone]
 		local cost = Map.cost(n)
-		line(n.idx, L.pick(n.name), z.icon .. " " .. L.pick(z.name) .. "  ·  " .. L.t("+9% pemasukan", "+9% income"), L.rp(cost), State.cash >= cost, if n.kind == "gedung" then C.orange else C.green, function()
+		line(if State.cash >= cost then n.idx else 200 + n.idx, L.pick(n.name), z.icon .. " " .. L.pick(z.name) .. "  ·  " .. L.t("+9% pemasukan", "+9% income"), L.rp(cost), State.cash >= cost, if n.kind == "gedung" then C.orange else C.green, function()
 			M.buy(n.id)
 		end)
 	end
@@ -162,7 +172,7 @@ local function tabStaff(list: Instance)
 		U.text(st.icon .. " " .. L.pick(st.name), 20, { Size = UDim2.new(1, -170, 0, 28), Position = UDim2.fromOffset(12, 8), Parent = r })
 		U.text(L.pick(st.desc), 15, { Size = UDim2.new(1, -170, 0, 38), Position = UDim2.fromOffset(12, 38), TextColor3 = C.mute, Parent = r })
 		local locked = d.campusLevel < st.level
-		U.button(if own then L.t("✔ Bekerja", "✔ Hired") elseif locked then "🔒 Lv " .. st.level else L.rp(st.cost), 18, if own then C.teal elseif locked or State.cash < st.cost then C.gray else C.green, { Size = UDim2.fromOffset(140, 54), Position = UDim2.new(1, -152, 0, 14), Parent = r }, function()
+		U.button(if own then L.t("✔ Bekerja", "✔ Hired") elseif locked then "🔒 " .. st.level .. L.t(" bangunan", " builds") else L.rp(st.cost), 18, if own then C.teal elseif locked or State.cash < st.cost then C.gray else C.green, { Size = UDim2.fromOffset(140, 54), Position = UDim2.new(1, -152, 0, 14), Parent = r }, function()
 			if own then
 				return
 			end
@@ -231,18 +241,13 @@ local function tabAccredit(list: Instance)
 	local h = row(list, 76, 0, C.paper2)
 	U.text(L.t("Akreditasi ", "Accreditation ") .. need.grade .. " → " .. L.pick(nxt.name), 22, { Size = UDim2.new(1, -24, 0, 30), Position = UDim2.fromOffset(12, 8), Parent = h })
 	U.text(L.t("Zona baru: ", "New zone: ") .. L.pick(nxt.zones) .. "  ·  " .. L.t("pemasukan ×", "income ×") .. nxt.mult, 16, { Size = UDim2.new(1, -24, 0, 26), Position = UDim2.fromOffset(12, 42), TextColor3 = C.mute, Parent = h })
-	for i, q in { { "💰 " .. L.t("Uang", "Cash"), State.cash, need.cost, true }, { "🎓 " .. L.t("Wisuda", "Graduates"), d.grads, need.grads }, { "🏗️ " .. L.t("Bangunan", "Buildings"), d.campusLevel, need.level } } do
-		local r = row(list, 56, i)
-		local done = (q[2] :: number) >= (q[3] :: number)
-		U.text((if done then "✅ " else "") .. (q[1] :: string), 17, { Size = UDim2.new(0.42, 0, 1, 0), Position = UDim2.fromOffset(12, 0), Parent = r })
-		local b, fill = U.bar({ Size = UDim2.new(0.52, 0, 0, 28), Position = UDim2.new(0.45, 0, 0, 14), Parent = r }, if done then C.green else C.orange)
-		fill.Size = UDim2.fromScale(math.clamp((q[2] :: number) / (q[3] :: number), 0.02, 1), 1)
-		U.text(if q[4] then L.rp(q[2] :: number) .. " / " .. L.rp(q[3] :: number) else (q[2] :: any) .. " / " .. (q[3] :: any), 15, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3, Parent = b })
+	for i, q in require(script.Parent.Yard).needs() do
+		M.need(list, i, q[1] .. " " .. q[2], q[3], q[4], q[5] == true)
 	end
-	local r = row(list, 84, 5, C.paper2)
+	local r = row(list, 70, 8, C.paper2)
 	U.text(L.t("Kampusmu tetap berdiri. Akreditasi membuka lahan baru, kursi tambahan, dan pemasukan lebih besar.", "Your campus stays. Accreditation unlocks new land, more seats, and higher income."), 15, { Size = UDim2.new(1, -24, 1, 0), Position = UDim2.fromOffset(12, 0), Parent = r })
-	local ok = State.cash >= need.cost and d.grads >= need.grads and d.campusLevel >= need.level
-	U.button(if ok then L.t("🏅 PANGGIL ASESOR!", "🏅 CALL THE ASSESSORS!") else L.t("Lengkapi 3 syarat di atas", "Complete the 3 goals above"), 22, if ok then C.red else C.gray, { Size = UDim2.new(1, -12, 0, 64), LayoutOrder = 6, Parent = list }, function()
+	local ok = State.cash >= need.cost and d.grads >= need.grads and d.campusLevel >= need.level and d.pubs >= need.pub and d.abdi >= need.abdi and d.jab >= need.jab
+	U.button(if ok then L.t("🏅 PANGGIL ASESOR!", "🏅 CALL THE ASSESSORS!") else L.t("Lengkapi syarat di atas", "Complete the goals above"), 22, if ok then C.red else C.gray, { Size = UDim2.new(1, -12, 0, 64), LayoutOrder = 9, Parent = list }, function()
 		if ok then
 			local yes, why = Net.fn("Accredit"):InvokeServer()
 			if yes then

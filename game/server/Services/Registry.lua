@@ -20,6 +20,14 @@ export type Session = {
 	holds: { [string]: number },
 	ready: boolean,
 	country: string,
+	carry: string?,
+	streak: number,
+	quiz: any?,
+	village: any?,
+	villageCd: number,
+	job: any?,
+	jobCd: { [string]: number },
+	sidangCd: number,
 }
 local R = {}
 R.Sessions = {} :: { [Player]: Session }

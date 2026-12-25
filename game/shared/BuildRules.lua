@@ -11,9 +11,10 @@ R.Reserved = {
 	{ x0 = -10, x1 = 10, z0 = -30, z1 = -22 }, -- area mengajar
 	{ x0 = -2, x1 = 2, z0 = -22, z1 = 8 }, -- lorong pintu ke kursi
 	{ x0 = -4, x1 = 4, z0 = 8, z1 = 34 }, -- jalan masuk
-	{ x0 = -12, x1 = 12, z0 = 10, z1 = 18 }, -- tombol upgrade
-	{ x0 = -18, x1 = 18, z0 = 28, z1 = 34 }, -- papan target & bangku tunggu
-	{ x0 = -24, x1 = -14, z0 = 11, z1 = 25 }, -- loket
+	{ x0 = -12, x1 = 20, z0 = 10, z1 = 18 }, -- meja layanan
+	{ x0 = 8, x1 = 18, z0 = 20, z1 = 28 }, -- meja riset
+	{ x0 = -18, x1 = 24, z0 = 28, z1 = 34 }, -- papan target & bangku tunggu
+	{ x0 = -26, x1 = -9, z0 = 11, z1 = 25 }, -- loket
 } :: { Rect }
 R.Zones = {} :: { Rect } -- gedung di luar gedung utama
 for _, z in Campus.Zones do
