@@ -1,43 +1,40 @@
 {
-  "name": "DosenSimulator",
-  "servePort": 34899,
-  "servePlaceIds": [100199362691612],
+  "name": "DosenSimulatorKampus",
+  "servePort": 34898,
   "tree": {
     "$className": "DataModel",
     "Workspace": {
       "$className": "Workspace",
-      "$properties": {
-        "StreamingEnabled": true,
-        "StreamingMinRadius": 256,
-        "StreamingTargetRadius": 512
-      }
+      "$properties": { "StreamingEnabled": true },
+      "Baseplate": { "$path": "models/Baseplate.rbxm" },
+      "Jalan": { "$path": "models/Jalan.rbxm" },
+      "SpawnLocation": { "$path": "models/SpawnLocation.rbxm" }
     },
     "ReplicatedStorage": {
       "$className": "ReplicatedStorage",
-      "Shared": { "$path": "game/shared" }
+      "Shared": { "$path": "src/shared" },
+      "Remotes": {
+        "$className": "Folder",
+        "Beli": { "$className": "RemoteEvent" },
+        "Kejadian": { "$className": "RemoteEvent" }
+      }
     },
     "ServerScriptService": {
       "$className": "ServerScriptService",
-      "Server": { "$path": "game/server" }
+      "KampusServer": { "$path": "src/server/KampusServer.server.lua" },
+      "LogikaKampus": { "$path": "src/server/LogikaKampus.lua" },
+      "SimpanData": { "$path": "src/server/SimpanData.lua" }
+    },
+    "ServerStorage": {
+      "$className": "ServerStorage",
+      "TemplatKampus": { "$path": "models/TemplatKampus.rbxm" }
     },
     "StarterPlayer": {
       "$className": "StarterPlayer",
-      "$properties": { "CharacterWalkSpeed": 22, "CharacterJumpHeight": 7.2 },
       "StarterPlayerScripts": {
         "$className": "StarterPlayerScripts",
-        "Client": { "$path": "game/client" }
-      }
-    },
-    "Lighting": {
-      "$className": "Lighting",
-      "$properties": {
-        "Brightness": 2.1,
-        "ClockTime": 10,
-        "GlobalShadows": true,
-        "OutdoorAmbient": [0.5, 0.52, 0.58],
-        "Ambient": [0.42, 0.42, 0.47],
-        "EnvironmentDiffuseScale": 0.6,
-        "EnvironmentSpecularScale": 0.5
+        "KampusClient": { "$path": "src/client/KampusClient.client.lua" },
+        "EfekKampus": { "$path": "src/client/EfekKampus.lua" }
       }
     }
   }

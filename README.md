@@ -1,53 +1,29 @@
 # Dosen Simulator
 
-Simulator karier dosen dan kampus untuk Roblox, dari `GDD Dosen Simulator.docx` dengan arah baru: bangun kampus dari ruko sampai internasional sambil naik jabatan sampai Guru Besar.
+Prototipe balok polos dengan loop bergaya Warung Simulator: mahasiswa datang, minta mata kuliah, pemain mencetak dan mengantar materi, dibayar, lalu membeli upgrade.
 
-## Kegiatan pemain
+Versi sebelumnya (kelas, riset, pengabdian, jabatan) ada di riwayat git, commit `57070cb`. Jangan sinkronkan proyek ini ke place versi lama (`100199362691612`), karena skrip dan datanya berbeda.
 
-| Kegiatan | Isi | KUM |
-|---|---|---|
-| Mengajar | Kelas 45 detik; mempercepat riset | 1-3 |
-| Layanan mahasiswa | Ambil barang di meja, antar ke antrean loket | 0,2 |
-| Penelitian | Berjalan saat offline, lalu menjawab reviewer | 8-40 |
-| Pengabdian | 8 tugas di Desa Binaan + target bersama satu server | 6 |
-| Kerja sampingan | Kurir, les privat, narasumber | 2 |
-
-Semua angka karier ada di `game/shared/Config/Academic.lua`, syarat akreditasi di `game/shared/Config/Economy.lua`.
-
-## Penting: jangan tertukar dengan game lain
-
-| | Dosen Simulator |
-|---|---|
-| Port Rojo | **34899** (bukan 34872, port itu dipakai project Nightfall/RAX) |
-| Place ID | **100199362691612** |
-
-`default.project.json` memakai `servePlaceIds`, jadi Rojo menolak sinkron ke place lain.
+## Menjalankan
 
 ```sh
-cd ~/Documents/project/dosensim
-rojo serve            # lalu Connect ke localhost:34899 di plugin Rojo
+rojo build -o build/DosenSimulatorKampus.rbxlx   # lalu buka di Roblox Studio
 ```
+
+`rojo serve` memakai port 34898. Sambungkan hanya ke place kosong atau place game ini.
 
 ## Isi
 
-- `game/shared` data, rumus, model & animasi hasil Blender
-- `game/server` semua keputusan ekonomi; client hanya mengirim niat
-- `game/client` HUD, kelas, Mode Tata, efek
-- `tools/blender` sumber model (`models.txt`), animasi, audio, dan antrean render satu per satu
-- `assets` berkas .blend, .glb, .ogg, dan pratinjau
-- `src` versi lama, tidak dipakai lagi
+- `src/shared/KonfigurasiKampus.lua`: semua angka penyetelan
+- `src/server/LogikaKampus.lua`: aturan permainan, tanpa Instance
+- `src/server/SimpanData.lua`: simpan data dengan kunci sesi
+- `src/server/KampusServer.server.lua`: petak per pemain, prompt, dan pembelian
+- `src/client`: HUD, penanda, petunjuk, dan efek
+- `models`: petak kampus dan lantai dunia, hasil ekspor dari Studio
 
-## Tes
+## Status
 
-```sh
-lune run tests/run.luau logika
-lune run tests/run.luau aktif
-lune run tests/run.luau santai
-lune run tests/run.luau karier   # simulasi jabatan per hari
-```
-
-## Sebelum rilis
-
-1. Game Settings > Security: aktifkan *Studio Access to API Services* untuk menguji penyimpanan.
-2. Buat gamepass dan produk di Creator Dashboard, isi `id` di `game/shared/Config/Shop.lua`. Selama `id = 0`, toko menampilkan "Segera hadir".
-3. Game Settings > Places: set jumlah pemain server ke **10** (peta punya 10 petak kampus).
+- Sudah diuji di Studio: loop utama, tampilan HP, 3 pemain sekaligus, simpan data dengan penyimpanan tiruan.
+- Belum diuji: DataStore asli, server penuh 8 pemain, HP sungguhan.
+- Data disimpan di DataStore `DataPemain` (`DataPemain_Studio` saat di Studio).
+- Batas pemain yang dirancang: 8. Atur di pengaturan place saat menerbitkan.
